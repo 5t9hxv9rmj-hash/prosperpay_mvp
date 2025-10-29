@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ProsperPay — кабинет</title>
+<style>
+:root{
+  --bg:#f7f9fc; --card:#ffffff; --ink:#0f172a; --muted:#64748b;
+  --p1:#2563eb; --p2:#06b6d4; --good:#16a34a; --bad:#ef4444;
+  --soft:#e9eef8; --r:16px; --shadow:0 10px 30px rgba(2,8,23,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto}
+.wrap{max-width:1100px;margin:0 auto;padding:18px}
+.header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;
+  background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;padding:14px 16px;border-radius:18px;box-shadow:var(--shadow)}
+.header h1{margin:0;font-size:18px}.header .sub{opacity:.9;font-size:13px}
+.btn{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid transparent;font-weight:700}
+.btn-primary{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;box-shadow:0 10px 24px rgba(37,99,235,.18)}
+.btn-soft{background:#fff;color:var(--ink);border-color:#dbe4f3}
+.grid{display:grid;gap:14px}
+@media(min-width:900px){.grid{grid-template-columns:1.15fr .85fr}}
+.card{background:var(--card);border:1px solid var(--soft);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
+.sec{font-weight:800;margin:4px 0 10px}
+.kpi{display:grid;gap:10px;grid-template-columns:repeat(4,1fr)}
+.k{background:#fff;border:1px solid var(--soft);border-radius:12px;padding:12px}
+.k h4{margin:0 0 4px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.k .val{font-weight:800;font-size:20px}
+.row2{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.input,select,textarea{width:100%;padding:12px;border:1px solid #dbe4f3;border-radius:12px;outline:none}
+.input:focus,select:focus,textarea:focus{border-color:#9ec5ff;box-shadow:0 0 0 4px #e6f0ff}
+.small{font-size:13px;color:var(--muted)}
+.goal{padding:12px;border:1px solid var(--soft);border-radius:12px;background:#fff}
+.progress{height:10px;border-radius:999px;background:#eef2ff;overflow:hidden}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,#1d4ed8,#22d3ee)}
+.flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.table{width:100%;border-collapse:collapse}
+.table th,.table td{padding:8px;border-bottom:1px solid #eef2ff;text-align:left}
+.table th{font-size:12px;color:#60708c;text-transform:uppercase;letter-spacing:.5px}
+.pill{display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--soft);border-radius:999px;background:#fff}
+.bad{color:var(--bad);font-weight:800} .good{color:var(--good);font-weight:800}
+.note{background:#0f172a;color:#fff;padding:8px 10px;border-radius:10px;position:fixed;right:12px;bottom:12px;display:none}
+.panel{background:#fff;border:1px dashed #d1d9ea;padding:10px;border-radius:12px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <h1>Привет, <span id="uName">друг</span> 👋</h1>
+      <div class="sub">Баланс • цели • бюджеты — всё под контролем</div>
+    </div>
+    <div class="flex">
+      <button class="btn btn-soft" id="openSettings">⚙️ Настройки</button>
+      <button class="btn btn-soft" id="exportAll">⬇️ Экспорт</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <div class="col">
+      <!-- KPI + Быстрые действия -->
+      <div class="card">
+        <div class="kpi">
+          <div class="k"><h4>Баланс</h4><div class="val" id="kpiBalance">₸ 0</div></div>
+          <div class="k"><h4>Доход (мес.)</h4><div class="val good" id="kpiIncAmt">₸ 0</div></div>
+          <div class="k"><h4>Расход (мес.)</h4><div class="val bad" id="kpiExpAmt">₸ 0</div></div>
+          <div class="k"><h4>Дней до ЗП</h4><div class="val" id="kpiPaydays">—</div></div>
+        </div>
+        <div class="row2" style="margin-top:10px">
+          <div class="panel">
+            <b>💸 ЗП раньше</b>
+            <div class="small">Доступно пропорционально времени</div>
+            <div class="flex">
+              <span class="pill">Доступно: <b id="earlyAvail">₸ 0</b></span>
+              <span class="pill">Комиссия 4%: <b id="earlyFee">₸ 0</b></span>
+            </div>
+            <div class="row2" style="margin-top:8px">
+              <input id="earlyTake" class="input" type="number" placeholder="Сумма к получению, ₸">
+              <button id="doEarly" class="btn btn-primary">⚡ Получить</button>
+            </div>
+          </div>
+          <div class="panel">
+            <b>⚡ Быстрая операция</b>
+            <div class="row2" style="margin-top:6px">
+              <select id="txType" class="input">
+                <option value="expense">Расход</option>
+                <option value="income">Доход</option>
+              </select>
+              <input id="txAmount" class="input" type="number" placeholder="Сумма, ₸">
+            </div>
+            <div class="row2" style="margin-top:6px">
+              <select id="txCat" class="input">
+                <option>🍔 Еда</option><option>🚕 Транспорт</option><option>🏠 Аренда</option>
+                <option>🛍️ Покупки</option><option>💡 Коммуналка</option><option>💼 Работа</option>
+                <option>🎓 Учёба</option><option>💊 Здоровье</option><option>🎉 Другое</option>
+              </select>
+              <input id="txNote" class="input" placeholder="Заметка (опционально)">
+            </div>
+            <button id="addTx" class="btn btn-soft" style="margin-top:8px">✅ Добавить</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Цели -->
+      <div class="card">
+        <div class="flex" style="justify-content:space-between">
+          <div class="sec">🎯 Прогресс целей</div>
+          <button class="btn btn-primary" id="addGoal">＋ Цель</button>
+        </div>
+        <div id="goalsList" class="row2"></div>
+        <div class="small" id="goalsSummary" style="margin-top:8px"></div>
+      </div>
+
+      <!-- Калькулятор -->
+      <div class="card">
+        <div class="sec">🧮 Калькулятор фин. целей</div>
+        <div class="row2">
+          <input id="calc_total" class="input" type="number" placeholder="Сумма цели, ₸">
+          <input id="calc_have"  class="input" type="number" placeholder="Уже накоплено, ₸">
+          <input id="calc_months"class="input" type="number" placeholder="Срок, месяцев">
+          <input id="calc_rate"  class="input" type="number" placeholder="Инфляция, %">
+        </div>
+        <div class="flex" style="margin-top:8px">
+          <button id="calcBtn" class="btn btn-primary">📌 Рассчитать план</button>
+          <span id="calcOut" class="small"></span>
+        </div>
+      </div>
+
+      <!-- Транзакции -->
+      <div class="card">
+        <div class="flex" style="justify-content:space-between">
+          <div class="sec">📑 Транзакции (месяц)</div>
+          <div class="flex"><button id="exportCSV" class="btn btn-soft">CSV</button><button id="clearTx" class="btn btn-soft">Очистить</button></div>
+        </div>
+        <table class="table" id="txTable">
+          <thead><tr><th>Дата</th><th>Тип</th><th>Категория</th><th>Сумма</th><th>Заметка</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="col">
+      <!-- Валюты -->
+      <div class="card">
+        <div class="flex" style="justify-content:space-between">
+          <div class="sec">💱 Курс валют</div>
+          <button class="btn btn-soft" id="refreshFx">Обновить</button>
+        </div>
+        <div class="row2">
+          <div class="goal"><b>USD→KZT</b><div class="val" id="fx_usdkzt">—</div></div>
+          <div class="goal"><b>USD→RUB</b><div class="val" id="fx_usdrub">—</div></div>
+          <div class="goal"><b>KZT→RUB</b><div class="val" id="fx_kztrub">—</div></div>
+          <div class="goal small">Источник: exchangerate.host (с оффлайн-кэшем)</div>
+        </div>
+      </div>
+
+      <!-- ИИ советы -->
+      <div class="card">
+        <div class="sec">🧠 Умные советы (ИИ)</div>
+        <div class="panel">
+          <div class="row2">
+            <input id="aiKey" class="input" placeholder="OpenAI ключ (sk-…)" />
+            <button id="saveKey" class="btn btn-soft">Сохранить ключ</button>
+          </div>
+          <div class="small" id="aiState" style="margin-top:6px">Статус: offline</div>
+        </div>
+        <textarea id="aiQ" class="input" rows="4" placeholder="Как уложиться в бюджет по еде и накопить 100k к маю?"></textarea>
+        <button id="askAI" class="btn btn-primary" style="margin-top:8px">🤖 Спросить ИИ</button>
+        <div id="aiA" class="small" style="margin-top:8px"></div>
+      </div>
+
+      <!-- Напоминания -->
+      <div class="card">
+        <div class="sec">🔔 Напоминания (локально)</div>
+        <div id="reminders" class="flex"></div>
+        <button id="addDemoRem" class="btn btn-soft" style="margin-top:8px">＋ Добавить</button>
+      </div>
+
+      <!-- Обратная связь -->
+      <div class="card">
+        <div class="sec">💬 Обратная связь</div>
+        <input id="fb_name" class="input" placeholder="Имя">
+        <input id="fb_email" class="input" style="margin-top:6px" placeholder="your@email.com">
+        <textarea id="fb_msg" class="input" rows="3" style="margin-top:6px" placeholder="Идеи по улучшению…"></textarea>
+        <button id="fb_send" class="btn btn-primary" style="margin-top:8px">✉️ Отправить</button>
+        <div class="small" id="fb_state" style="margin-top:6px"></div>
+      </div>
+
+      <!-- Настройки (встроенная панель, по кнопке открывается/закрывается) -->
+      <div class="card hidden" id="settingsPanel">
+        <div class="sec">⚙️ Настройки профиля</div>
+        <div class="row2">
+          <input id="st_name" class="input" placeholder="Имя">
+          <input id="st_balance" class="input" type="number" placeholder="Стартовый баланс, ₸">
+          <input id="st_salary" class="input" type="number" placeholder="Зарплата, ₸">
+          <input id="st_payday" class="input" type="number" placeholder="День ЗП (1–31)">
+          <input id="st_email" class="input" placeholder="Email">
+          <button id="st_save" class="btn btn-primary">💾 Сохранить профиль</button>
+        </div>
+        <div class="small" style="margin-top:6px">Все данные хранятся локально в твоём браузере.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="note" id="note"></div>
+
+<script>
+// ---------- SAFE INIT WRAPPER ----------
+document.addEventListener('DOMContentLoaded', () => {
+  // helpers
+  const $  = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const fmt = n => '₸ ' + (Math.round(+n || 0)).toLocaleString('ru-RU');
+  const note = t => { const n=$('#note'); if(!n) return; n.textContent=t; n.style.display='block'; setTimeout(()=>n.style.display='none',1500); };
+  const on = (sel, evt, fn) => { const el = $(sel); if (el) el.addEventListener(evt, fn); };
+
+  // state
+  let profile = JSON.parse(localStorage.getItem('pp_profile')||'null');
+  if (!profile) { location.href='index.html'; return; }
+  $('#uName') && ($('#uName').textContent = profile.name || 'друг');
+  let startBalance = +(localStorage.getItem('pp_balance')||profile.salary||0);
+  let tx    = JSON.parse(localStorage.getItem('pp_tx')||'[]');
+  let goals = JSON.parse(localStorage.getItem('pp_goals')||'[]');
+  let rem   = JSON.parse(localStorage.getItem('pp_rem')||'[]');
+  let aiKey = localStorage.getItem('pp_openai_key')||'';
+  if ($('#aiKey')) { $('#aiKey').value = aiKey; $('#aiState').textContent = 'Статус: ' + (aiKey?'online':'offline'); }
+
+  // logout button вставляем именно в правый блок хедера
+  const actionsBar = document.querySelector('.header .flex');
+  if (actionsBar && !$('#pp-logout')) {
+    const b=document.createElement('button');
+    b.id='pp-logout'; b.className='btn btn-soft'; b.textContent='🚪 Выйти';
+    b.onclick=()=>{ if(confirm('Выйти из ProsperPay?')){ localStorage.removeItem('pp_profile'); location.href='index.html'; } };
+    actionsBar.appendChild(b);
+  }
+
+  // payday + early salary
+  function daysToPayday(){
+    const now=new Date(); const d=profile.payday||1;
+    let next=new Date(now.getFullYear(), now.getMonth(), d);
+    if(now.getDate()>d) next=new Date(now.getFullYear(), now.getMonth()+1, d);
+    return Math.max(0, Math.ceil((next-now)/86400000));
+  }
+  function updateEarly(){
+    $('#kpiPaydays') && ($('#kpiPaydays').textContent = daysToPayday());
+    const passed = Math.min(1, (new Date().getDate())/30);
+    const avail = Math.max(0, Math.round((profile.salary||0)*passed));
+    const fee = Math.round(avail*0.04);
+    $('#earlyAvail') && ($('#earlyAvail').textContent = fmt(avail));
+    $('#earlyFee')   && ($('#earlyFee').textContent   = fmt(fee));
+  }
+  updateEarly();
+
+  on('#doEarly','click',()=>{
+    const want=+($('#earlyTake')?.value||0);
+    const avail=+($('#earlyAvail')?.textContent.replace(/[^\d]/g,'')||0);
+    if(!want || want>avail){ alert('Сумма больше доступной.'); return; }
+    const fee=Math.round(want*0.04);
+    addTx('income','💼 Работа', want-fee, 'Аванс (минус комиссия 4%)');
+    if ($('#earlyTake')) $('#earlyTake').value='';
+    note('Аванс зачислен');
+  });
+
+  // KPI
+  function monthFilter(r){ const d=new Date(r.ts); const n=new Date(); return d.getMonth()===n.getMonth() && d.getFullYear()===n.getFullYear(); }
+  function recompute(){
+    const month = tx.filter(monthFilter);
+    const inc = month.filter(x=>x.amt>0).reduce((s,x)=>s+x.amt,0);
+    const exp = month.filter(x=>x.amt<0).reduce((s,x)=>s+x.amt,0);
+    const balance = startBalance + tx.reduce((s,x)=>s+x.amt,0);
+    $('#kpiIncAmt') && ($('#kpiIncAmt').textContent = fmt(inc));
+    $('#kpiExpAmt') && ($('#kpiExpAmt').textContent = fmt(-exp));
+    $('#kpiBalance')&& ($('#kpiBalance').textContent= fmt(balance));
+  }
+
+  // transactions
+  function renderTx(){
+    const body = $('#txTable tbody'); if(!body) return;
+    body.innerHTML='';
+    tx.filter(monthFilter).sort((a,b)=>b.ts-a.ts).forEach(r=>{
+      const tr=document.createElement('tr'); const d=new Date(r.ts);
+      tr.innerHTML=`
+        <td>${d.toLocaleDateString('ru-RU')}</td>
+        <td>${r.amt>=0?'Доход':'Расход'}</td>
+        <td>${r.cat}</td>
+        <td style="font-weight:800;${r.amt<0?'color:#ef4444':'color:#16a34a'}">${fmt(Math.abs(r.amt))}</td>
+        <td>${r.note||''}</td>
+        <td><button class="btn btn-soft">🗑</button></td>`;
+      tr.querySelector('button').onclick=()=>{
+        tx = tx.filter(x=>x.ts!==r.ts);
+        localStorage.setItem('pp_tx',JSON.stringify(tx));
+        renderTx(); recompute();
+      };
+      body.appendChild(tr);
+    });
+  }
+  function addTx(type,cat,amt,noteTxt){
+    const rec={ts:Date.now(),type,cat,amt:+amt,note:noteTxt||''};
+    tx.push(rec); localStorage.setItem('pp_tx',JSON.stringify(tx));
+    renderTx(); recompute();
+  }
+  on('#addTx','click',()=>{
+    const type=$('#txType')?.value||'expense';
+    const amt=+($('#txAmount')?.value||0); if(!amt) return;
+    const cat=$('#txCat')?.value||'Другое';
+    const noteTxt=$('#txNote')?.value.trim()||'';
+    addTx(type,cat, type==='income'?amt:-amt, noteTxt);
+    if ($('#txAmount')) $('#txAmount').value='';
+    if ($('#txNote'))   $('#txNote').value='';
+    note('Операция добавлена');
+  });
+  on('#clearTx','click',()=>{
+    if(!confirm('Очистить транзакции текущего месяца?')) return;
+    const n=new Date();
+    tx = tx.filter(r=>{const d=new Date(r.ts); return !(d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear())});
+    localStorage.setItem('pp_tx',JSON.stringify(tx)); renderTx(); recompute();
+  });
+  renderTx(); recompute();
+
+  // goals
+  function saveGoals(){ localStorage.setItem('pp_goals',JSON.stringify(goals)); renderGoals(); }
+  on('#addGoal','click',()=>{
+    const title=prompt('Название цели?','MacBook'); if(!title) return;
+    const total=+prompt('Сумма цели, ₸','180000')||0;
+    const saved=+prompt('Уже накоплено, ₸','40000')||0;
+    const icon=prompt('Эмодзи (опционально)','💻')||'🎯';
+    goals.push({title,total,saved,icon}); saveGoals(); note('Цель добавлена');
+  });
+  function renderGoals(){
+    const box=$('#goalsList'); if(!box) return;
+    box.innerHTML=''; let saved=0,total=0;
+    goals.forEach((g,i)=>{
+      saved+=g.saved; total+=g.total; const p=Math.min(100, Math.round((g.saved||0)/(g.total||1)*100));
+      const el=document.createElement('div'); el.className='goal';
+      el.innerHTML=`
+        <div class="flex" style="justify-content:space-between">
+          <b>${g.icon} ${g.title}</b>
+          <div class="flex">
+            <button class="btn btn-soft" data-act="add">＋</button>
+            <button class="btn btn-soft" data-act="edit">✏️</button>
+            <button class="btn btn-soft" data-act="del">🗑</button>
+          </div>
+        </div>
+        <div class="progress"><i style="width:${p}%"></i></div>
+        <div class="small">${p}% • ${(g.saved||0).toLocaleString('ru-RU')} из ${(g.total||0).toLocaleString('ru-RU')} ₸</div>`;
+      el.querySelector('[data-act="del"]').onclick=()=>{ goals.splice(i,1); saveGoals(); };
+      el.querySelector('[data-act="add"]').onclick=()=>{ const plus=+prompt('Сколько добавить?','10000')||0; goals[i].saved=(goals[i].saved||0)+plus; saveGoals(); };
+      el.querySelector('[data-act="edit"]').onclick=()=>{
+        const t=prompt('Название',g.title)||g.title;
+        const T=+prompt('Сумма цели',g.total)||g.total;
+        const S=+prompt('Накоплено',g.saved)||g.saved;
+        const I=prompt('Эмодзи',g.icon)||g.icon;
+        goals[i]={title:t,total:T,saved:S,icon:I}; saveGoals();
+      };
+      box.appendChild(el);
+    });
+    const sum=$('#goalsSummary');
+    if (sum) sum.textContent = goals.length? `Всего целей — ${goals.length} | Накоплено — ${fmt(saved)} из ${fmt(total)}` : 'Целей нет';
+  }
+  renderGoals();
+
+  // calculator
+  on('#calcBtn','click',()=>{
+    const S=+($('#calc_total')?.value||0),
+          H=+($('#calc_have')?.value||0),
+          M=Math.max(1,+($('#calc_months')?.value||1));
+    const infl=(+($('#calc_rate')?.value||0))/100;
+    const need=Math.max(0,S-H);
+    const per=need/M;
+    const inflAdj=per*(1+infl/12);
+    $('#calcOut') && ($('#calcOut').textContent = `Откладывать ≈ ${fmt(inflAdj)} в месяц (с учётом инфляции).`);
+  });
+
+  // FX
+  async function loadFx(){
+    try{
+      const r1=await fetch('https://api.exchangerate.host/latest?base=USD&symbols=KZT,RUB');
+      const j1=await r1.json();
+      $('#fx_usdkzt') && ($('#fx_usdkzt').textContent='₸ '+Math.round(j1.rates.KZT).toLocaleString('ru-RU'));
+      $('#fx_usdrub') && ($('#fx_usdrub').textContent='₽ '+(j1.rates.RUB).toFixed(0));
+      const r2=await fetch('https://api.exchangerate.host/latest?base=KZT&symbols=RUB');
+      const j2=await r2.json();
+      $('#fx_kztrub') && ($('#fx_kztrub').textContent='₽ '+(j2.rates.RUB).toFixed(3));
+      localStorage.setItem('pp_fx', JSON.stringify({ts:Date.now(), usdKzt:j1.rates.KZT, usdRub:j1.rates.RUB, kztRub:j2.rates.RUB}));
+    }catch{
+      const c=JSON.parse(localStorage.getItem('pp_fx')||'null');
+      if(c){
+        $('#fx_usdkzt') && ($('#fx_usdkzt').textContent='₸ '+Math.round(c.usdKzt).toLocaleString('ru-RU'));
+        $('#fx_usdrub') && ($('#fx_usdrub').textContent='₽ '+c.usdRub.toFixed(0));
+        $('#fx_kztrub') && ($('#fx_kztrub').textContent='₽ '+c.kztRub.toFixed(3));
+      } else {
+        ['#fx_usdkzt','#fx_usdrub','#fx_kztrub'].forEach(s=>{ if($(s)) $(s).textContent='—'; });
+      }
+    }
+  }
+  on('#refreshFx','click',loadFx); loadFx();
+
+  // reminders
+  function renderRem(){ const c=$('#reminders'); if(!c) return; c.innerHTML=''; if(rem.length===0){ c.innerHTML='<span class="small">Пока пусто</span>'; return; } rem.forEach((r,i)=>{ const b=document.createElement('button'); b.className='btn btn-soft'; b.textContent='🔔 '+r.text; b.onclick=()=>alert(r.text); c.appendChild(b); }); }
+  on('#addDemoRem','click',()=>{ const t=prompt('Текст напоминания','Оплата аренды — через 3 дня'); if(!t) return; rem.push({text:t}); localStorage.setItem('pp_rem',JSON.stringify(rem)); renderRem(); });
+  renderRem();
+
+  // feedback
+  on('#fb_send','click',()=>{
+    const to=(profile.email||'')||prompt('Куда отправить черновик письма?','you@email.com');
+    const sub=encodeURIComponent('ProsperPay — обратная связь');
+    const body=encodeURIComponent($('#fb_msg')?.value||'(пусто)');
+    location.href=`mailto:${to}?subject=${sub}&body=${body}`;
+    $('#fb_state') && ($('#fb_state').textContent='Открылся клиент почты с письмом-черновиком.');
+  });
+
+  // settings toggle + save
+  on('#openSettings','click',()=>{
+    const p=$('#settingsPanel'); if(!p) return;
+    const show = p.style.display!=='block';
+    p.style.display = show?'block':'none';
+    if (show){
+      $('#st_name')    && ($('#st_name').value    = profile.name||'');
+      $('#st_balance') && ($('#st_balance').value = startBalance||0);
+      $('#st_salary')  && ($('#st_salary').value  = profile.salary||0);
+      $('#st_payday')  && ($('#st_payday').value  = profile.payday||1);
+      $('#st_email')   && ($('#st_email').value   = profile.email||'');
+    }
+  });
+  on('#st_save','click',()=>{
+    profile = {
+      name:   $('#st_name')?.value.trim()||'',
+      salary: +($('#st_salary')?.value||0),
+      payday: +($('#st_payday')?.value||1),
+      email:  $('#st_email')?.value.trim()||''
+    };
+    localStorage.setItem('pp_profile',JSON.stringify(profile));
+    startBalance = +($('#st_balance')?.value||0);
+    localStorage.setItem('pp_balance', startBalance);
+    $('#uName') && ($('#uName').textContent = profile.name||'друг');
+    updateEarly(); recompute(); note('Профиль сохранён');
+    const p=$('#settingsPanel'); if(p) p.style.display='none';
+  });
+
+  // AI
+  on('#saveKey','click',()=>{
+    aiKey = $('#aiKey')?.value.trim()||'';
+    if(aiKey){ localStorage.setItem('pp_openai_key',aiKey); $('#aiState') && ($('#aiState').textContent='Статус: online'); note('Ключ сохранён'); }
+    else { localStorage.removeItem('pp_openai_key'); $('#aiState') && ($('#aiState').textContent='Статус: offline'); }
+  });
+  on('#askAI','click', async ()=>{
+    const question=($('#aiQ')?.value||'').trim()||'Дай общий совет по бюджету и целям';
+    const goalsText = goals.map(g=>`${g.title} (${g.saved}/${g.total})`).join('; ')||'нет';
+    const month = tx.filter(monthFilter);
+    const byCat={}; month.forEach(r=>{ if(r.amt<0) byCat[r.cat]=(byCat[r.cat]||0)+Math.abs(r.amt); });
+    const system=`Ты финансовый помощник ProsperPay. Пиши кратко, пунктами, на русском.
+Профиль: имя ${profile.name}, зарплата ${profile.salary}₸, день ЗП ${profile.payday}, стартовый баланс ${startBalance}₸.
+Цели: ${goalsText}. Расходы: ${Object.entries(byCat).map(([k,v])=>k+':'+v).join(', ')||'нет'}.`;
+    const out=$('#aiA'); if(out) out.textContent='Думаю…';
+    if(!aiKey){
+      const tips=['Отложи 10–15% в день ЗП автоматически.','Сократи топ-категорию расходов на 20% в этом месяце.','Заполни «Цели» и пополняй ближайшую первой.'];
+      out && (out.textContent='(offline)\n• '+tips.join('\n• '));
+      return;
+    }
+    try{
+      const r=await fetch('https://api.openai.com/v1/chat/completions',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+aiKey},
+        body:JSON.stringify({model:'gpt-4o-mini',temperature:0.4,messages:[{role:'system',content:system},{role:'user',content:question}]})
+      });
+      const j=await r.json();
+      out && (out.innerText = j?.choices?.[0]?.message?.content || 'Не удалось получить ответ.');
+    }catch{ out && (out.innerText='Ошибка сети.'); }
+  });
+
+}); // DOMContentLoaded
+</script>
+</body>
+</html>

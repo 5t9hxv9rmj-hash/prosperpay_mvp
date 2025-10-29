@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProsperPay — вход</title>
+<style>
+  :root{--bg:#f7f9fc;--card:#fff;--ink:#0f172a;--muted:#64748b;--p1:#2563eb;--p2:#06b6d4;--r:16px;}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto}
+  .wrap{max-width:520px;margin:0 auto;padding:24px}
+  .card{background:var(--card);border:1px solid #e9eef8;border-radius:var(--r);padding:20px;box-shadow:0 8px 28px rgba(2,8,23,.06)}
+  .logo{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .badge{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;
+         background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;font-size:24px}
+  h1{margin:0 0 6px} .muted{color:var(--muted);margin:0 0 14px}
+  label{display:block;margin:12px 0 6px;font-weight:600}
+  input,select{width:100%;padding:12px 12px;border:1px solid #dbe4f3;border-radius:12px;outline:none}
+  input:focus,select:focus{border-color:#9ec5ff;box-shadow:0 0 0 4px #e6f0ff}
+  .row{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+  .btn{width:100%;margin-top:14px;padding:12px 14px;border-radius:12px;border:0;cursor:pointer;
+       background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;font-weight:800}
+  small{display:block;margin-top:8px;color:var(--muted)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="logo"><div class="badge">💼</div><div><h1>ProsperPay</h1><p class="muted">Лёгкий старт за 30 секунд</p></div></div>
+      <label>Имя</label><input id="name" placeholder="Самира">
+      <div class="row">
+        <div><label>Зарплата (₸)</label><input id="salary" type="number" placeholder="520000"></div>
+        <div><label>День зарплаты</label>
+          <select id="payday"><option>1</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select>
+        </div>
+      </div>
+      <label>Email (для обратной связи)</label><input id="email" type="email" placeholder="you@email.com">
+      <button class="btn" id="go">Продолжить</button>
+      <small>Данные сохраняются локально в твоём браузере.</small>
+    </div>
+  </div>
+<script>
+document.getElementById('go').onclick=()=>{
+  const profile={
+    name:document.getElementById('name').value.trim(),
+    salary:+document.getElementById('salary').value||0,
+    payday:+document.getElementById('payday').value||1,
+    email:document.getElementById('email').value.trim()
+  };
+  if(!profile.name||!profile.salary){ alert('Пожалуйста, введи имя и зарплату'); return; }
+  localStorage.setItem('pp_profile', JSON.stringify(profile));
+  localStorage.setItem('pp_balance', profile.salary);   // стартовый баланс
+  if(!localStorage.getItem('pp_goals')) localStorage.setItem('pp_goals','[]');
+  if(!localStorage.getItem('pp_tx')) localStorage.setItem('pp_tx','[]');
+  location.href='dashboard.html'; // переход в кабинет
+};
+</script>
+</body>
+</html>
